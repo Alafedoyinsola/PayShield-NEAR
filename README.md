@@ -2,6 +2,20 @@
 
 **An On-Chain Policy Vault and Guardrail Firewall for Autonomous AI Agents on the NEAR Protocol**
 
+[![PayShield NEAR CI](https://github.com/Alafedoyinsola/PayShield-NEAR/actions/workflows/ci.yml/badge.svg)](https://github.com/Alafedoyinsola/PayShield-NEAR/actions/workflows/ci.yml)
+
+**Live dashboard:** https://payshield-near.vercel.app · **Testnet contract:** `payshield-agent-demo.testnet`
+
+---
+
+## Repository Layout
+
+| Path | Contents |
+|---|---|
+| [`contract/`](contract/README.md) | Rust NEAR smart contract (`src/lib.rs`), 160 unit tests, 18 integration tests and the committed release WASM |
+| [`demo/`](demo/README.md) | Read-only React + Vite monitoring dashboard deployed to Vercel |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Lint/format, WASM checksum, unit test and Sandbox integration test jobs |
+
 ---
 
 ## 1. Project Introduction
@@ -170,9 +184,9 @@ rustfmt --edition 2021 --check tests/test_basics.rs
 cargo clippy --all-features --tests -- --warn clippy::all --warn clippy::nursery
 ```
 
-### 3. Run Integration Tests (17 Tests: 14 Sandbox + 3 Synchronous)
-The integration test suite in `contract/tests/test_basics.rs` comprises 17 total tests:
-- **14 Asynchronous NEAR Sandbox Integration Tests:** Deploy the compiled release WASM binary to a local NEAR Sandbox instance, verifying real RPC transactions, asynchronous promises, cross-contract calls, and on-chain rejections.
+### 3. Run Integration Tests (18 Tests: 15 Sandbox + 3 Synchronous)
+The integration test suite in `contract/tests/test_basics.rs` comprises 18 total tests:
+- **15 Asynchronous NEAR Sandbox Integration Tests:** Deploy the compiled release WASM binary to a local NEAR Sandbox instance, verifying real RPC transactions, asynchronous promises, cross-contract calls, and on-chain rejections. This includes `test_ps_int_18`, a prompt-injection scenario in which the agent tries to pay a `Blocked` attacker account and the contract rejects it.
 - **3 Synchronous Boundary/Reconciliation Tests:** Regression tests verifying storage solvency calculations, reconciliation grace periods, and late-callback handling independently of the sandbox daemon.
 
 ```bash
@@ -180,7 +194,7 @@ cargo test --test test_basics
 ```
 
 > [!NOTE]
-> Local execution of the 14 asynchronous Sandbox integration tests requires a working `near-sandbox` binary in your local environment (skipping gracefully if the binary or required CPU features are unavailable). In automated GitHub Actions CI (`.github/workflows/ci.yml`), tests run automatically under Ubuntu with `REQUIRE_SANDBOX: "true"` to guarantee that all 14 Sandbox tests execute and pass.
+> Local execution of the 15 asynchronous Sandbox integration tests requires a working `near-sandbox` binary in your local environment (skipping gracefully if the binary or required CPU features are unavailable). In automated GitHub Actions CI (`.github/workflows/ci.yml`), tests run automatically under Ubuntu with `REQUIRE_SANDBOX: "true"` to guarantee that all Sandbox tests execute and pass.
 
 ### 4. Build Release WASM Binary
 To compile the optimized, deterministic WebAssembly contract artifact:
@@ -206,35 +220,35 @@ To maintain strict technical transparency, the following capabilities are **not 
 4. **No Counterparty Contract Code Signals:** The contract does not verify whether counterparties are smart contracts or EOAs, nor does it monitor code hash changes.
 5. **No Shared/Cross-Contract Blocklist:** Counterparty registries are maintained locally per contract instance by the owner. There is no decentralized or oracle-fed shared blocklist.
 6. **No Pre-Provisioned Access Keys:** Function-call access key generation is not automated by deployment scripts; tests execute using default sandbox credentials.
-7. **No Prompt-Injection Attack Demo:** An automated demonstration simulating an LLM agent succumbing to prompt injection and being blocked on-chain is not yet implemented.
+7. **No Live LLM Prompt-Injection Demo:** The Sandbox test `test_ps_int_18` reproduces the attack at the contract level (an injected instruction to pay a `Blocked` account is rejected on-chain), but there is no end-to-end demo with a real LLM agent yet.
 8. **No NEP-297 Structured Security Event Logging:** The contract does not emit NEP-297 structured security events. Successful state changes can be inspected through persistent storage and view methods. Rejected transactions that revert without committing state changes must be inspected through RPC transaction failure receipts.
 
 ---
 
 ## 8. Test Status & Verification Checkpoint
 
-The repository state has been audited and verified at checkpoint:
-- **Verified Commit:** `526be8c` (branch `master`)
-- **Unit Test Results:** **160 passed**, 0 failed, 0 ignored ([`contract/src/lib.rs`](contract/src/lib.rs))
-- **Integration Test Results (Hosted CI):** **17 passed**, 0 failed, 0 ignored in hosted GitHub Actions CI ([`contract/tests/test_basics.rs`](contract/tests/test_basics.rs))
-  - **14 Asynchronous Sandbox Tests:** Verified passing against a live NEAR Sandbox instance under `REQUIRE_SANDBOX="true"`.
-  - **3 Synchronous Regression Tests:** Verified passing storage boundary and reconciliation invariants.
+| Suite | Tests | Where it runs |
+|---|---:|---|
+| Contract unit tests | 160 | `cargo test --lib`, CI job *Contract Unit Tests* |
+| Sandbox integration tests | 15 | NEAR Sandbox, CI job *Sandbox Integration Tests* (`REQUIRE_SANDBOX="true"`) |
+| Synchronous regression tests | 3 | Same integration test binary, no Sandbox needed |
+
 - **Release WASM Checksum (SHA-256):**
   ```text
   1b9edd1b4210189c5e95346d01f9ae3bc43064d0312bdd5bc4e09315989708f4
   ```
+  CI fails if the committed `contract.wasm` does not match this hash.
 
 > [!IMPORTANT]
-> The test results and WASM checksum above were verified at commit `526be8c`. GitHub Actions workflow run **#13** for this commit completed successfully, with all four jobs passing: lint and format, WASM baseline integrity, contract unit tests, and Sandbox integration tests. Hosted CI is the verified execution environment for the Sandbox integration test suite. These results do not constitute a forward guarantee for unverified modifications.
-
+> Audited checkpoint: commit `526be8c`. GitHub Actions run **#13** passed all four jobs (lint and format, WASM baseline integrity, unit tests, Sandbox integration tests), with 160 unit tests and 18 integration tests passing. Later commits are documentation-only and also pass CI (run #16 at `898e805`). Results are not a forward guarantee for unverified modifications.
 ---
 
 ## 9. Project Status & Roadmap
 
 ```
-[Phase 1: Contract Core Architecture]  ======> COMPLETE (160 unit tests, 17 integration tests)
-[Phase 2: Root Documentation & Spec]   ======> COMPLETE (Current Stage)
-[Phase 3: Attack Demo & Simulation]    ======> PLANNED (Prompt-injection attack demonstration)
+[Phase 1: Contract Core Architecture]  ======> COMPLETE (160 unit tests, 18 integration tests)
+[Phase 2: Root Documentation & Dashboard] ===> COMPLETE (read-only dashboard live on Vercel)
+[Phase 3: Attack Demo & Simulation]    ======> IN PROGRESS (Sandbox attack test done; live agent demo planned)
 [Phase 4: Agent Client Wrapper]        ======> PLANNED (Client-side pre-signing interceptor SDK)
 [Phase 5: Key Provisioning Automation] ======> PLANNED (Restricted FunctionCall access key scripts)
 [Phase 6: Audit Logging & Events]      ======> PLANNED (NEP-297 event emission standard)
@@ -253,7 +267,7 @@ The repository state has been audited and verified at checkpoint:
 
 ## 10. Planned Hackathon Demonstration
 
-*(Planned feature for subsequent stages; not yet implemented in the repository)*
+*(The contract-level part of this scenario is covered by the Sandbox test `test_ps_int_18`; the live LLM agent walkthrough is still planned.)*
 
 The target demonstration scenario for hackathon submission will showcase PayShield protecting an autonomous agent in real time:
 
@@ -273,3 +287,4 @@ For comprehensive technical specifications, collection storage layouts, and low-
 - [Contract Technical Documentation](contract/README.md)
 - [Core Contract Implementation](contract/src/lib.rs)
 - [Integration Test Suite](contract/tests/test_basics.rs)
+- [Dashboard Guide](demo/README.md)
